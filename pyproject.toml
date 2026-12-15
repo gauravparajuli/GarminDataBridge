@@ -1,0 +1,18 @@
+[project]
+name = "garmin-data-bridge"
+version = "1.0.1"
+description = "Read-only Claude Desktop extension for the official Garmin Connect Personal API (Python port)"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+    "mcp>=2.3,<3",
+    "httpx>=0.27",
+    "pydantic>=2.7",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

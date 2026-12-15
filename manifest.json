@@ -1,0 +1,145 @@
+{
+  "manifest_version": "0.3",
+  "name": "garmin-data-bridge",
+  "display_name": "GarminDataBridge",
+  "version": "1.0.1",
+  "description": "Let Claude read your own Garmin Connect data (sleep, HRV, heart rate, activities and more) with Garmin's official Personal API key. Read-only.",
+  "long_description": "Connects Claude Desktop to **your own** Garmin Connect data through Garmin's official [Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-api/). No password, no scraping: you paste a Personal API key you created yourself in Garmin Connect, and it stays on your computer.\n\n**What Claude can read:** sleep (stages, score, overnight respiration), HRV, all-day heart rate, resting heart rate, SpO2, Body Battery, stress, steps, activities, weight, fitness age, hydration, food log, heart rate zones and menstrual cycle data.\n\n**What it can't do:** it is read-only, so it cannot create or send workouts to your watch. Garmin's Personal API also does not include training readiness, training status, training load, VO2max, badges or gear.\n\n**Setup:** in Garmin Connect on the web, open Settings → Personal API Key → Create Key, copy the key, and paste it here.\n\n. Not affiliated with or endorsed by Garmin. Not medical advice.",
+  "author": {
+    "name": "Gaurav Parajuli",
+    "url": "https://gauravparajuli.github.io/"
+  },
+  "homepage": "https://gauravparajuli.github.io/",
+  "icon": "icon.png",
+  "server": {
+    "type": "python",
+    "entry_point": "server/main.py",
+    "mcp_config": {
+      "command": "python",
+      "args": [
+        "${__dirname}/server/main.py"
+      ],
+      "env": {
+        "GARMIN_PERSONAL_API_KEY": "${user_config.api_key}",
+        "PYTHONPATH": "${__dirname}/server/lib"
+      }
+    }
+  },
+  "user_config": {
+    "api_key": {
+      "type": "string",
+      "title": "Garmin Personal API key",
+      "description": "Create it in Garmin Connect on the web: Settings → Personal API Key → Create Key. Garmin shows it only once, so paste it here straight away.",
+      "sensitive": true,
+      "required": true
+    }
+  },
+  "tools": [
+    {
+      "name": "check_connection",
+      "description": "Check that the key works and show basic profile settings"
+    },
+    {
+      "name": "get_sleep",
+      "description": "Sleep for one night: stages, score, respiration, resting HR"
+    },
+    {
+      "name": "get_sleep_range",
+      "description": "Sleep summaries for up to 31 nights"
+    },
+    {
+      "name": "get_hrv",
+      "description": "Overnight HRV for one night"
+    },
+    {
+      "name": "get_hrv_range",
+      "description": "HRV summaries over a date range"
+    },
+    {
+      "name": "get_daily_summaries",
+      "description": "Daily totals: resting HR, steps, calories, stress, Body Battery"
+    },
+    {
+      "name": "get_heart_rate",
+      "description": "All-day heart rate for one day"
+    },
+    {
+      "name": "get_spo2",
+      "description": "Blood oxygen (Pulse Ox) for one day"
+    },
+    {
+      "name": "get_body_battery",
+      "description": "Body Battery per day over a date range"
+    },
+    {
+      "name": "get_stress",
+      "description": "Daily stress for up to 28 days"
+    },
+    {
+      "name": "get_steps",
+      "description": "Daily steps for up to 28 days"
+    },
+    {
+      "name": "search_activities",
+      "description": "Find recorded activities"
+    },
+    {
+      "name": "get_activity",
+      "description": "Full details for one activity"
+    },
+    {
+      "name": "get_activity_workouts",
+      "description": "Structured workout followed during an activity"
+    },
+    {
+      "name": "get_weight",
+      "description": "Weight, body composition and weight goals"
+    },
+    {
+      "name": "get_fitness_age",
+      "description": "Garmin Fitness Age"
+    },
+    {
+      "name": "get_hydration",
+      "description": "Logged fluid intake"
+    },
+    {
+      "name": "get_food_log",
+      "description": "Foods and meals logged for a day"
+    },
+    {
+      "name": "get_heart_rate_zones",
+      "description": "Saved heart rate zones"
+    },
+    {
+      "name": "get_menstrual_cycle",
+      "description": "Menstrual cycle summary and day view"
+    },
+    {
+      "name": "get_endpoint",
+      "description": "Advanced: read another Personal API endpoint by path"
+    }
+  ],
+  "keywords": [
+    "garmin",
+    "garmin connect",
+    "sleep",
+    "hrv",
+    "fitness",
+    "health",
+    "running"
+  ],
+  "license": "MIT",
+  "privacy_policies": [
+    "https://www.garmin.com/privacy"
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32"
+    ],
+    "runtimes": {
+      "python": ">=3.10"
+    }
+  }
+}

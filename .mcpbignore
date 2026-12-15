@@ -1,0 +1,13 @@
+tests/
+scripts/
+pyproject.toml
+requirements.txt
+.mcpbignore
+*.mcpb
+README.md
+.git/
+.gitignore
+.github/
+.venv/
+**/__pycache__/
+.pytest_cache/
