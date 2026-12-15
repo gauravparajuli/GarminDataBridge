@@ -1,76 +1,76 @@
-"""Vendor runtime dependencies into server/lib and pack the .mcpb bundle.
+"""Pack garmin-data-bridge.mcpb: a thin launcher for this clone's .venv.
 
-    uv run scripts/build.py                      # vendor deps + pack
-    uv run scripts/build.py --no-pack            # vendor deps only
-    uv run scripts/build.py --python C:/py/python.exe   # target another interpreter
+    uv sync                    # once, and again after `git pull`
+    uv run scripts/build.py
 
-Claude Desktop runs the bundle with the system `python` on PATH, and the
-dependencies include compiled wheels (pydantic-core), so they are installed for
-that interpreter's OS, CPU architecture and Python minor version, not for the
-project's .venv that `uv run` uses. Versions come from uv.lock.
-Needs uv, and npx for packing.
+The bundle doesn't carry any dependencies. Its manifest starts this clone's
+.venv Python on this clone's server/main.py, using absolute paths written in at
+build time. So:
+
+  * build it on the machine that will run it;
+  * `git pull` + `uv sync` update the extension without rebuilding;
+  * if you move or delete the clone (or its .venv), rebuild and reinstall.
+
+manifest.json in the repo is the template: build.py replaces its
+server.mcp_config command and args and limits compatibility.platforms to this
+OS. Needs npx (Node.js) to validate and pack.
 """
 
+import json
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LIB = ROOT / "server" / "lib"
-BUNDLE = "garmin-data-bridge.mcpb"
+BUNDLE = ROOT / "garmin-data-bridge.mcpb"
+SERVER = ROOT / "server" / "main.py"
+VENV_PYTHON = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+PLATFORMS = {"win32": "win32", "darwin": "darwin"}
 
 
-def target_python() -> str:
-    """The interpreter the bundle will run on: --python, else `python` on PATH outside any virtualenv."""
-    if "--python" in sys.argv:
-        i = sys.argv.index("--python")
-        if i + 1 >= len(sys.argv):
-            sys.exit("--python needs a path to an interpreter")
-        return sys.argv[i + 1]
-    venv = os.environ.get("VIRTUAL_ENV") or (sys.prefix if sys.prefix != sys.base_prefix else None)
-    path = os.environ.get("PATH", "").split(os.pathsep)
-    if venv:
-        venv_path = Path(venv).resolve()
-        path = [p for p in path if p and not Path(p).resolve().is_relative_to(venv_path)]
-    found = shutil.which("python", path=os.pathsep.join(path))
-    if not found:
-        sys.exit("no system `python` on PATH: pass --python PATH for the interpreter Claude Desktop will use")
-    return found
+def check_venv() -> None:
+    if not VENV_PYTHON.exists():
+        sys.exit(f"{VENV_PYTHON} not found: run `uv sync` in {ROOT} first")
+    # SSLKEYLOGFILE is cleared because some antivirus software (e.g. Avast) sets it
+    # to a path that uv-managed Python builds crash on.
+    env = {**os.environ, "SSLKEYLOGFILE": ""}
+    probe = subprocess.run(
+        [str(VENV_PYTHON), "-c", "import mcp, httpx, pydantic"], env=env, capture_output=True, text=True
+    )
+    if probe.returncode != 0:
+        sys.exit(f"the .venv is missing dependencies: run `uv sync` in {ROOT} first\n{probe.stderr}")
+
+
+def make_manifest() -> dict:
+    manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+    config = manifest["server"]["mcp_config"]
+    config["command"] = str(VENV_PYTHON)
+    config["args"] = [str(SERVER)]
+    config.setdefault("env", {})["SSLKEYLOGFILE"] = ""
+    platform = PLATFORMS.get(sys.platform, "linux")
+    manifest.setdefault("compatibility", {})["platforms"] = [platform]
+    return manifest
 
 
 def main() -> None:
-    python = target_python()
-    version = subprocess.run(
-        [python, "-c", "import sys; print(sys.version.split()[0])"], check=True, capture_output=True, text=True
-    ).stdout.strip()
-    print(f"vendoring dependencies for {python} (Python {version})")
-    uv = shutil.which("uv")
-    if not uv:
-        sys.exit("uv not found: install it from https://docs.astral.sh/uv/")
-    if LIB.exists():
-        shutil.rmtree(LIB)
-    # Runtime dependencies only (no dev extra), pinned by uv.lock.
-    requirements = subprocess.run(
-        [uv, "export", "--frozen", "--no-dev", "--no-emit-project", "--no-hashes", "--format", "requirements-txt"],
-        cwd=ROOT,
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
-    subprocess.run(
-        [uv, "pip", "install", "--target", str(LIB), "--python", python, "-r", "-"],
-        cwd=ROOT,
-        check=True,
-        input=requirements,
-        text=True,
-    )
-    if "--no-pack" in sys.argv:
-        return
-    npx = shutil.which("npx") or "npx"
-    subprocess.run([npx, "-y", "@anthropic-ai/mcpb", "validate", "manifest.json"], cwd=ROOT, check=True)
-    subprocess.run([npx, "-y", "@anthropic-ai/mcpb", "pack", ".", BUNDLE], cwd=ROOT, check=True)
+    check_venv()
+    npx = shutil.which("npx")
+    if not npx:
+        sys.exit("npx not found: install Node.js to validate and pack the bundle")
+    with tempfile.TemporaryDirectory() as tmp:
+        stage = Path(tmp)
+        (stage / "server").mkdir()
+        # Only the entry point (required by the manifest) and the icon go in the bundle;
+        # the launcher runs the clone's server/main.py, not this copy.
+        shutil.copy2(SERVER, stage / "server" / "main.py")
+        shutil.copy2(ROOT / "icon.png", stage / "icon.png")
+        (stage / "manifest.json").write_text(json.dumps(make_manifest(), indent=2, ensure_ascii=False), encoding="utf-8")
+        subprocess.run([npx, "-y", "@anthropic-ai/mcpb", "validate", "manifest.json"], cwd=stage, check=True)
+        subprocess.run([npx, "-y", "@anthropic-ai/mcpb", "pack", ".", str(BUNDLE)], cwd=stage, check=True)
+    print(f"\nBuilt {BUNDLE}\nIt runs {VENV_PYTHON} on {SERVER}: keep this clone where it is.")
 
 
 if __name__ == "__main__":

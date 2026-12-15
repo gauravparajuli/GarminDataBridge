@@ -52,11 +52,18 @@ Add this to `claude_desktop_config.json`:
 
 ### Claude Desktop as an extension (.mcpb)
 
+Build the extension yourself, on the machine that will run it (after `uv sync`; needs [Node.js](https://nodejs.org/) for `npx`):
+
 ```bash
-uv run scripts/build.py      # vendors the locked deps into server/lib, validates and packs garmin-data-bridge.mcpb
+uv run scripts/build.py      # validates and packs garmin-data-bridge.mcpb
 ```
 
-Then drag `garmin-data-bridge.mcpb` onto Claude Desktop and paste your key.
+Then drag `garmin-data-bridge.mcpb` onto Claude Desktop and paste your key. Claude Desktop keeps the key in your OS keychain.
+
+The `.mcpb` is a small launcher (about 30 KB): it holds no dependencies and starts this clone's `.venv` Python on this clone's `server/main.py`, using absolute paths written in at build time. So:
+
+- `git pull` and `uv sync` update the extension; no rebuild needed (restart Claude Desktop to pick up changes).
+- If you move or delete the clone or its `.venv`, the extension stops working: rebuild and reinstall it.
 
 ## Tools (21)
 
