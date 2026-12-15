@@ -16,41 +16,13 @@ cd GarminDataBridge
 uv sync                 # creates .venv and installs the locked dependencies from uv.lock
 ```
 
-## Run it
-
-```bash
-GARMIN_PERSONAL_API_KEY=your-key uv run server/main.py      # MCP over stdio
-```
-
-On Windows PowerShell:
-
-```powershell
-$env:GARMIN_PERSONAL_API_KEY = "your-key"; uv run server/main.py
-```
-
 ### Claude Code
 
 ```bash
-claude mcp add garmin -e GARMIN_PERSONAL_API_KEY=your-key -- uv run --directory /path/to/GarminDataBridge server/main.py
+claude mcp add garmin --scope user -e GARMIN_PERSONAL_API_KEY=your-key -- uv run --directory /path/to/GarminDataBridge server/main.py
 ```
 
-### Claude Desktop without packing
-
-Add this to `claude_desktop_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "garmin": {
-      "command": "uv",
-      "args": ["run", "--directory", "C:/path/to/GarminDataBridge", "server/main.py"],
-      "env": { "GARMIN_PERSONAL_API_KEY": "your-key" }
-    }
-  }
-}
-```
-
-### Claude Desktop as an extension (.mcpb)
+### Claude Desktop as an extension (.mcpb) [Recommended]
 
 Build the extension yourself, on the machine that will run it (after `uv sync`; needs [Node.js](https://nodejs.org/) for `npx`):
 
@@ -64,6 +36,11 @@ The `.mcpb` is a small launcher (about 30 KB): it holds no dependencies and star
 
 - `git pull` and `uv sync` update the extension; no rebuild needed (restart Claude Desktop to pick up changes).
 - If you move or delete the clone or its `.venv`, the extension stops working: rebuild and reinstall it.
+
+## Demo
+After the installation is complete, you can ask questions to the claude and it is going to respond as per the data from your garmin account.
+
+![Claude answering "how many half marathons have I run so far?" with a chart of every logged run, the three half-marathon-distance runs highlighted, and a table of their dates, places, times and paces](demo.png)
 
 ## Tools (21)
 
