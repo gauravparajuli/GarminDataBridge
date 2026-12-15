@@ -29,13 +29,12 @@ Build the extension yourself, on the machine that will run it (after `uv sync`; 
 ```bash
 uv run scripts/build.py      # validates and packs garmin-data-bridge.mcpb
 ```
+Then go to your Claude Deskop app, navigate to settings → Desktop app → Extensions (at the end of the list). <br>
+Then drag `garmin-data-bridge.mcpb` onto Claude Desktop and paste your key. Claude Desktop keeps the key in your OS keychain. Donot forget to enable the extension after installation.
 
-Then drag `garmin-data-bridge.mcpb` onto Claude Desktop and paste your key. Claude Desktop keeps the key in your OS keychain.
+The `.mcpb` is a small launcher (about 30 KB): it holds no dependencies and starts this clone's `.venv` Python on this clone's `server/main.py`, using absolute paths written in at build time. <br>
 
-The `.mcpb` is a small launcher (about 30 KB): it holds no dependencies and starts this clone's `.venv` Python on this clone's `server/main.py`, using absolute paths written in at build time. So:
-
-- `git pull` and `uv sync` update the extension; no rebuild needed (restart Claude Desktop to pick up changes).
-- If you move or delete the clone or its `.venv`, the extension stops working: rebuild and reinstall it.
+If you move or delete the repository clone or its `.venv`, the extension stops working: rebuild and reinstall it.
 
 ## Demo
 After the installation is complete, you can ask questions to the claude and it is going to respond as per the data from your garmin account.
