@@ -1,7 +1,8 @@
 tests/
 scripts/
 pyproject.toml
-requirements.txt
+uv.lock
+.python-version
 .mcpbignore
 *.mcpb
 README.md

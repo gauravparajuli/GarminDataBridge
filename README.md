@@ -6,36 +6,57 @@ Lets Claude read **your own** Garmin Connect data (sleep, HRV, heart rate, activ
 
 In Garmin Connect on the web: **Settings → Personal API Key → Create Key**. Copy it straight away; Garmin shows it only once.
 
+## Set up
+
+Requires [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.10+ (uv can install Python for you).
+
+```bash
+git clone https://github.com/gauravparajuli/GarminDataBridge.git
+cd GarminDataBridge
+uv sync                 # creates .venv and installs the locked dependencies from uv.lock
+```
+
 ## Run it
 
-Requires Python 3.10+.
-
 ```bash
-pip install -r requirements.txt
-GARMIN_PERSONAL_API_KEY=your-key python server/main.py      # MCP over stdio
+GARMIN_PERSONAL_API_KEY=your-key uv run server/main.py      # MCP over stdio
 ```
 
-### Claude Desktop as an extension (.mcpb)
+On Windows PowerShell:
 
-```bash
-python scripts/build.py      # vendors deps into server/lib, validates and packs garmin-personal-api.mcpb (needs npx)
+```powershell
+$env:GARMIN_PERSONAL_API_KEY = "your-key"; uv run server/main.py
 ```
 
-Then drag `garmin-personal-api.mcpb` onto Claude Desktop and paste your key. The bundle runs the system `python` with `PYTHONPATH=server/lib`. The vendored deps include compiled wheels (pydantic-core), so build on the same OS, CPU architecture and Python minor version that will run it.
+### Claude Code
 
-### Claude Desktop / Claude Code without packing
+```bash
+claude mcp add garmin -e GARMIN_PERSONAL_API_KEY=your-key -- uv run --directory /path/to/GarminDataBridge server/main.py
+```
+
+### Claude Desktop without packing
+
+Add this to `claude_desktop_config.json`:
 
 ```json
 {
   "mcpServers": {
     "garmin": {
-      "command": "python",
-      "args": ["C:/path/to/garminDatabridge/server/main.py"],
+      "command": "uv",
+      "args": ["run", "--directory", "C:/path/to/GarminDataBridge", "server/main.py"],
       "env": { "GARMIN_PERSONAL_API_KEY": "your-key" }
     }
   }
 }
 ```
+
+### Claude Desktop as an extension (.mcpb)
+
+```bash
+uv run scripts/build.py      # vendors the locked deps into server/lib, validates and packs garmin-data-bridge.mcpb
+```
+
+Then drag `garmin-data-bridge.mcpb` onto Claude Desktop and paste your key.
 
 ## Tools (21)
 
@@ -52,7 +73,7 @@ Nothing is stored on disk. The key is sent only to Garmin (`personal.connectapi.
 ## Test
 
 ```bash
-python tests/test_e2e.py     # or: pytest
+uv run --extra dev pytest        # or: uv run tests/test_e2e.py
 ```
 
 Starts a local mock of the Garmin API and drives the server over stdio with an MCP client (token refresh on 401, sample compaction, range limits, 204/404 handling, bad keys, path validation). `GARMIN_PERSONAL_API_BASE` overrides the API host (used only by the test).
